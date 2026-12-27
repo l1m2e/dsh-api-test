@@ -1,6 +1,8 @@
-# 接口测试场景生成（api-test）
+# 场景测试（api-test）
 
-把用户描述的业务流程变成可执行的接口测试：读 OpenAPI 文档、生成的 API 层（Kubb/Orval）及其调用点、路由表和后端校验，写出资源 YAML（IR），校验通过后在回答末尾给出一张卡片，用户点卡片同步到 Apifox 并运行。除场景外，还能编排测试套件、单接口用例、数据驱动、场景设置（全局前后置/失败策略）、流程控制步骤，并只读浏览 Apifox 项目资源、管理云端报告与定时任务。
+把用户描述的业务流程变成可执行的 Apifox 测试场景：读 OpenAPI 文档、生成的 API 层（Kubb/Orval）及其调用点、路由表和后端校验，写出资源 YAML（IR）并校验。用户要求同步或运行时继续执行对应工具；尚未要求时交付场景文件和操作卡片。除场景外，也支持测试套件、单接口用例、数据驱动、场景设置、流程控制、只读浏览资源，以及报告与定时任务。
+
+随「自动化测试」插件安装并启用后自动注册，无需另行复制到用户技能目录。可指定 `api-test`，或说「创建 Apifox 场景测试」「帮我测订单发货接口流程」。下文的 `api-tests/` 路径均相对目标项目根目录，不是本技能所在目录。
 
 只覆盖接口层（HTTP / Apifox）；要在真实浏览器里点页面、填表单，用 `e2e-test` 技能。
 
@@ -14,7 +16,7 @@
 |---|---|---|
 | `api_test_discover` | 扫描项目：OpenAPI 文档、生成目录、路由表、后端；写 `api-tests/project.yaml`；返回每个 operation 的生成文件和调用点 | 进入一个项目时调用一次 |
 | `api_test_validate` | 校验资源 YAML（`kind: scenario`(默认)/`suite`/`case`）：结构、变量引用、处理器、控制流、来源标记，并逐条对照 OpenAPI | 每次写完或改完 YAML |
-| `api_test_sync` | 资源 → Apifox：生成载荷、用 CLI schema 校验、创建/更新，把 ID 写回 YAML；套件会先自动同步其中的本地场景 | 用户确认后；用户在卡片上点按钮时不要重复调用 |
+| `api_test_sync` | 资源 → Apifox：生成载荷、用 CLI schema 校验、创建/更新，把 ID 写回 YAML；套件会先自动同步其中的本地场景 | 用户要求同步时；用户在卡片上点按钮时不要重复调用 |
 | `api_test_run` | 在 Apifox 运行（`kind` 同上），返回逐步骤结果；支持运行选项（次数、数据集、变量覆盖、报告格式、回传云端） | 用户明确要求运行时 |
 | `api_test_resources` | 只读浏览 Apifox 项目资源：环境、全局/团队变量、接口、数据模型、模块、Mock、公共参数、响应组件、鉴权组件、数据库连接、公共脚本、Runner、目录 | 用户询问项目资源时；改动资源须让用户确认后自行在 Apifox 操作，或给出 CLI 命令 |
 | `api_test_report` | 云端测试报告：列表 / 下载 JSON 到 `api-tests/.apifox/reports/` | 用户要历史报告时 |
@@ -130,9 +132,23 @@ run: { iterationCount: 2, uploadReport: true }         # 套件级运行选项
 
 ### 6. 回答与卡片
 
-回答里用一两句话说明：生成了哪条流程、几步、来源有哪些、哪些断言需要用户重点审（`inferred`）。然后以**一个** `action-card` 代码块结束回答，卡片会显示在回答下方，用户点击才会同步或运行：
+回答说明生成的文件、流程、步骤数、来源、推断断言（`inferred`），以及是否已校验、同步或运行。用户要求执行时先完成已授权的操作，再根据实际结果回答；会修改业务数据的运行需要已有相应授权。尚未要求执行时，可用**一个** `action-card` 代码块提供入口（替换为实际项目路径、标识和统计值）：
 
 ```action-card
+{
+  "action": "api-test/scenario",
+  "title": "订单发货流程",
+  "brief": "4 个接口步骤，1 个反例；本地校验通过，可同步到 Apifox。",
+  "details": {
+    "scenario": "order-ship-flow",
+    "root": "D:/projects/shop-admin",
+    "path": "api-tests/scenarios/order-ship-flow.yaml",
+    "title": "订单发货流程",
+    "steps": 4,
+    "cases": 1,
+    "sources": ["OpenAPI", "前端调用点", "后端校验"]
+  }
+}
 ```
 
 `details.root` 填项目根目录的绝对路径（即 `api_test_discover` 用的 `root`）。会话不是在项目目录里打开时它必不可少：卡片的同步/运行按钮和右侧栏「接口测试」面板都靠它找到场景文件；省略时按会话工作目录解析。
@@ -141,7 +157,7 @@ run: { iterationCount: 2, uploadReport: true }         # 套件级运行选项
 
 ## 没有 OpenAPI 文档时：自己写一份
 
-项目没有接口文档不阻塞任何环节。做法：**你读源码，替它写一份**，写到 `api-tests/openapi.yaml`，然后把 `api-tests/project.yaml` 的 `spec.source` 改为 `api-tests/openapi.yaml`。
+项目没有接口文档但源码足够时，从源码提取并写到 `api-tests/openapi.yaml`，然后把 `api-tests/project.yaml` 的 `spec.source` 改为 `api-tests/openapi.yaml`。缺少请求或响应依据时说明缺口，不编造接口行为。
 
 1. **提取**：读后端路由文件（`backend.routes`，没有画像时按框架特征找：Express/Hono 的 `app.get/post`、NestJS 的 `@Controller/@Get`、Spring 的 `@RequestMapping`）；有前端就配合调用点互相印证。每个接口至少写：method、path、路径/查询参数、请求体 schema（宽松即可，`type: object` + 已知字段）、2xx 响应 schema、`operationId`（自拟，camelCase）。错误响应写常见的即可。
 2. **标注来源**：这份文档是推断出来的，在 `info.description` 第一行写明"由 Agent 从源码提取，字段以实际代码为准"。

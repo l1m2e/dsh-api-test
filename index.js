@@ -180,7 +180,7 @@ const SKILLS = [
     name: 'api-test',
     file: 'api-test.md',
     description:
-      'Generate API test scenarios from a codebase: read the OpenAPI document, the generated API layer (Kubb/Orval) and its call sites, ' +
+      '场景测试：创建 Apifox 接口测试场景（api-test）。Generate API test scenarios from a codebase: read the OpenAPI document, the generated API layer (Kubb/Orval) and its call sites, ' +
       'the router and backend validation, then write scenario YAML under api-tests/scenarios and offer an action card to sync and run it in Apifox. ' +
       'Also covers test suites, single-interface cases, data-driven runs, scenario settings and read-only browsing of Apifox resources. ' +
       'Use when the user asks to test, cover or generate cases for an interface, an API or a business flow at the HTTP level (接口测试 / 接口场景); ' +
@@ -190,7 +190,7 @@ const SKILLS = [
     name: 'e2e-test',
     file: 'e2e-test.md',
     description:
-      'Generate browser end-to-end tests from a codebase: read the router and page components, write a Playwright spec with @guide annotations ' +
+      '端到端测试：创建浏览器页面流程测试（e2e-test）。Generate browser end-to-end tests from a codebase: read the router and page components, write a Playwright spec with @guide annotations ' +
       'under api-tests/e2e/, run it with api_test_e2e in the bundled headless Chrome and report per-test results with screenshots and videos. ' +
       'Use when the user asks to test, walk through or automate a page, a UI flow or a user journey in a real browser (端到端 / E2E / UI 测试 / 页面走查 / Playwright); ' +
       'for HTTP-level API scenarios use the api-test skill instead.',
@@ -542,24 +542,33 @@ export function apply(ctx) {
   })
 
   ctx.inject(['skills'], (scope) => {
-    for (const skill of SKILLS) {
-      const candidate = {
-        name: skill.name,
-        description: skill.description,
-        invocation: { modelInvocable: true, userInvocable: true },
-        provider: 'dsh-api-test',
-        source: 'custom',
-        rank: 10,
-        locator: null,
-      }
-      const provider = ctx.actionCards.skillProvider(candidate, async (listed, { signal }) => {
+    // One provider owns both packaged skills, independently of card recommendations.
+    // registerProvider binds its lifetime to this injected scope, including unload.
+    scope.skills.registerProvider(() => ({
+      name: 'dsh-api-test',
+      async list({ signal } = {}) {
         signal?.throwIfAborted()
+        return SKILLS.map((skill) => ({
+          name: skill.name,
+          description: skill.description,
+          invocation: { modelInvocable: true, userInvocable: true },
+          provider: 'dsh-api-test',
+          source: 'bundled',
+          rank: 600,
+          locator: skill.file,
+          path: fileURLToPath(new URL(`./skills/${skill.file}`, import.meta.url)),
+          resourceBase: { kind: 'directory', path: fileURLToPath(new URL('./skills/', import.meta.url)) },
+        }))
+      },
+      async get(listed, { signal } = {}) {
+        signal?.throwIfAborted()
+        const skill = SKILLS.find((entry) => entry.name === listed.name && entry.file === listed.locator)
+        if (!skill) return undefined
         const content = readFileSync(new URL(`./skills/${skill.file}`, import.meta.url), 'utf8')
         const { rank: _rank, locator: _locator, ...entry } = listed
         return { ...entry, content }
-      })
-      scope.effect(() => scope.skills.registerProvider(provider), `${skill.name}: skill`)
-    }
+      },
+    }))
   })
 
   // Side panel data channel: same-origin prefix route, authenticated like every shipped plugin route.
