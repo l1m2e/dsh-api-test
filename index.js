@@ -2,9 +2,10 @@
  * dsh-api-test — Host half.
  *
  * Registers the agent tools (discover / validate / sync / run for scenarios, suites and single-interface cases,
- * plus read-only resources, cloud reports and scheduled tasks), the `api-test/scenario` action card kind whose
- * buttons call the same service methods, the `api-test` skill, and the side-panel HTTP API backing the Apifox-style
- * workbench UI. Everything is owned by this plugin's context; unloading removes them together.
+ * browser end-to-end listing and runs, read-only resources, cloud reports and scheduled tasks), the `api-test/scenario`
+ * action card kind whose buttons call the same service methods, the `api-test` and `e2e-test` skills, and the
+ * side-panel HTTP API backing the Apifox-style workbench UI. Everything is owned by this plugin's context; unloading
+ * removes them together.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -170,7 +171,34 @@ function defaultDemoUrl() {
 }
 
 /**
- * Register tools, the card kind and the skill.
+ * The two skills this plugin serves, loaded from `skills/<file>` on demand. `api-test` covers HTTP-level scenarios,
+ * suites and cases synced to Apifox; `e2e-test` covers browser journeys run as Playwright specs. Each description
+ * names the other skill so the model picks the level the user means.
+ */
+const SKILLS = [
+  {
+    name: 'api-test',
+    file: 'api-test.md',
+    description:
+      'Generate API test scenarios from a codebase: read the OpenAPI document, the generated API layer (Kubb/Orval) and its call sites, ' +
+      'the router and backend validation, then write scenario YAML under api-tests/scenarios and offer an action card to sync and run it in Apifox. ' +
+      'Also covers test suites, single-interface cases, data-driven runs, scenario settings and read-only browsing of Apifox resources. ' +
+      'Use when the user asks to test, cover or generate cases for an interface, an API or a business flow at the HTTP level (接口测试 / 接口场景); ' +
+      'for browser-driven page journeys use the e2e-test skill instead.',
+  },
+  {
+    name: 'e2e-test',
+    file: 'e2e-test.md',
+    description:
+      'Generate browser end-to-end tests from a codebase: read the router and page components, write a Playwright spec with @guide annotations ' +
+      'under api-tests/e2e/, run it with api_test_e2e in the bundled headless Chrome and report per-test results with screenshots and videos. ' +
+      'Use when the user asks to test, walk through or automate a page, a UI flow or a user journey in a real browser (端到端 / E2E / UI 测试 / 页面走查 / Playwright); ' +
+      'for HTTP-level API scenarios use the api-test skill instead.',
+  },
+]
+
+/**
+ * Register tools, the card kind and the skills.
  * @param ctx - plugin context providing `tools` and `actionCards`.
  */
 export function apply(ctx) {
@@ -292,6 +320,36 @@ export function apply(ctx) {
         return await call({ root, path: args.path, options: args.options ?? {} })
       } catch (error) {
         return { ok: false, kind: args.kind ?? 'scenario', stage: 'error', problems: [String(error?.message ?? error)] }
+      }
+    },
+  })
+
+  ctx.tools.register({
+    name: 'api_test_e2e',
+    description:
+      'Browser end-to-end tests of a project: the Playwright spec files under api-tests/e2e/. action=list (default) returns the spec files ' +
+      'with their @guide annotations (title, description, prerequisites, one note per test) and creates the config when missing; ' +
+      'action=run runs one spec file (path) or all of them headless in the bundled Playwright with system Chrome and returns per-test ' +
+      'status, duration, error and screenshot/video attachments. The frontend must be reachable at the baseURL of ' +
+      'api-tests/e2e/playwright.config.mjs. Ask before running journeys with side effects.',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['list', 'run'], description: 'Default list.' },
+        path: { type: 'string', description: 'Spec file under api-tests/e2e/, absolute or relative to the project root; run only. Omit to run every spec.' },
+        root: { type: 'string' },
+      },
+      additionalProperties: false,
+    },
+    output: { schema: objectSchema, render: (_args, value) => jsonOutput(value) },
+    async execute(args, exec) {
+      try {
+        const root = args.root ?? rootOf(ctx, exec)
+        rememberRoot(exec, root)
+        if (args.action === 'run') return await e2eManager.run({ root, path: args.path })
+        return e2eManager.list({ root })
+      } catch (error) {
+        return { ok: false, problems: [String(error?.message ?? error)] }
       }
     },
   })
@@ -484,25 +542,24 @@ export function apply(ctx) {
   })
 
   ctx.inject(['skills'], (scope) => {
-    const candidate = {
-      name: 'api-test',
-      description:
-        'Generate API test scenarios from a codebase: read the OpenAPI document, the generated API layer (Kubb/Orval) and its call sites, ' +
-        'the router and backend validation, then write scenario YAML under api-tests/scenarios and offer an action card to sync and run it in Apifox. ' +
-        'Use when the user asks to test, cover or generate cases for an interface, a page or a business flow.',
-      invocation: { modelInvocable: true, userInvocable: true },
-      provider: 'dsh-api-test',
-      source: 'custom',
-      rank: 10,
-      locator: null,
+    for (const skill of SKILLS) {
+      const candidate = {
+        name: skill.name,
+        description: skill.description,
+        invocation: { modelInvocable: true, userInvocable: true },
+        provider: 'dsh-api-test',
+        source: 'custom',
+        rank: 10,
+        locator: null,
+      }
+      const provider = ctx.actionCards.skillProvider(candidate, async (listed, { signal }) => {
+        signal?.throwIfAborted()
+        const content = readFileSync(new URL(`./skills/${skill.file}`, import.meta.url), 'utf8')
+        const { rank: _rank, locator: _locator, ...entry } = listed
+        return { ...entry, content }
+      })
+      scope.effect(() => scope.skills.registerProvider(provider), `${skill.name}: skill`)
     }
-    const provider = ctx.actionCards.skillProvider(candidate, async (listed, { signal }) => {
-      signal?.throwIfAborted()
-      const content = readFileSync(new URL('./skills/api-test.md', import.meta.url), 'utf8')
-      const { rank: _rank, locator: _locator, ...entry } = listed
-      return { ...entry, content }
-    })
-    scope.effect(() => scope.skills.registerProvider(provider), 'api-test: skill')
   })
 
   // Side panel data channel: same-origin prefix route, authenticated like every shipped plugin route.

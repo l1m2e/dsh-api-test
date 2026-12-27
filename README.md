@@ -16,7 +16,7 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 
 | 文件 | 作用 |
 |---|---|
-| `index.js` | Host：注册 `api_test_discover / validate / sync / run / resources / report / schedule / connect_link` 八个工具、`api-test/scenario` 卡片种类、`api-test` skill、面板 HTTP API（workbench/history/reports/resources/schedules/action） |
+| `index.js` | Host：注册 `api_test_discover / validate / sync / run / e2e / resources / report / schedule / connect_link` 九个工具、`api-test/scenario` 卡片种类、`api-test` 与 `e2e-test` 两个 skill、面板 HTTP API（workbench/history/reports/resources/schedules/action） |
 | `client.js` | Client：右侧栏「接口测试」工作台（顶部页签：场景/端到端/套件/用例/数据/报告/资源；场景详情内子页签：测试步骤/测试数据/测试报告/CI/CD/场景设置）与聊天卡片正文 |
 | `lib/ir.js` | 资源 IR 的 zod schema（场景/套件/单接口用例）、YAML 读写、lint、摘要 |
 | `lib/openapi.js` | OpenAPI/Swagger 解析、本地 `$ref` 内联、operation 索引 |
@@ -24,7 +24,8 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 | `lib/service.js` | 工具/卡片/面板共用的操作：discover、validate、sync/run（三种资源）、workbench、resources、reports、schedules、exportProject、updateScenarioSettings、history |
 | `lib/apifox.js` | Apifox CLI 适配：载荷生成（全部步骤类型与处理器）、`cli-schema validate`、创建/更新、run 家族（完整 runner 选项）、套件/用例/数据/报告/定时任务/资源只读封装、报告摘要 |
 | `lib/e2e.js` | 项目浏览器端到端：`api-tests/e2e/` 下 spec 的列出、@guide 人话注释解析、读写与 Playwright 运行（JSON 报告摘要、截图/录像附件） |
-| `skills/api-test.md` | 生成方法论：条件确认 → 接口地图 → 流程阅读 → IR 起草（含场景设置、处理器、控制流、套件、数据驱动）→ 校验 → 卡片 |
+| `skills/api-test.md` | 接口测试场景方法论：条件确认 → 接口地图 → 流程阅读 → IR 起草（含场景设置、处理器、控制流、套件、数据驱动）→ 校验 → 卡片 |
+| `skills/e2e-test.md` | 端到端测试场景方法论：条件确认（前端可达、模块格式、账号）→ 页面地图 → 起草 Playwright spec（`@guide` 注释、角色/文案定位、用例自洽）→ `api_test_e2e` 运行与修复 → 回答 |
 
 ## 目标项目的条件
 
@@ -45,7 +46,7 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 
 ## 安装
 
-在 DSH 的 **Plugins › Add plugin** 里选择本目录；或由 Agent 用 `plugin_manager install_bundle` 安装。安装后新会话里 Agent 拥有八个工具（`api_test_connect_link` 可生成 Web GUI 登录链接，方便浏览器连接本 Host）。
+在 DSH 的 **Plugins › Add plugin** 里选择本目录；或由 Agent 用 `plugin_manager install_bundle` 安装。安装后新会话里 Agent 拥有九个工具（`api_test_connect_link` 可生成 Web GUI 登录链接，方便浏览器连接本 Host）和两个 skill：说「帮我测订单发货流程」触发 `api-test`（接口测试场景），说「走一遍后台的订单页面」触发 `e2e-test`（浏览器端到端）。
 
 面板默认打开 `defaults.json` 里 `root` 指向的项目（`../shop-admin-demo`，相对插件目录解析）；不存在时面板为空，用「添加项目」指向任意含 `.git` 或 `package.json` 的仓库根目录即可。
 
@@ -86,4 +87,4 @@ npm run test:e2e                        # 之后随时随地重跑，无需 Agen
 
 没有 `@guide` 注释的文件仍可列出和运行，卡片只显示文件名并提示补注释；解析在 `lib/e2e.js` 的 `parseGuide`。
 示例见 [shop-admin-demo](https://github.com/l1m2e/shop-admin-demo) 的 `api-tests/e2e/shop-admin-ui.spec.js`。新建浏览器端到端用例时（无论人写还是
-Agent 生成）都应带上这些注释。
+Agent 生成）都应带上这些注释；让 Agent 生成走 `e2e-test` skill，`api_test_e2e` 工具负责列出与运行。
