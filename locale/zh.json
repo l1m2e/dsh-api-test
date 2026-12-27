@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "自动化测试",
+    "description": "本项目测试的统一入口：从代码库生成接口测试场景，审阅后一键同步 Apifox 并运行，另含浏览器端到端测试。",
+    "detail": "docs/DETAIL.md"
+  }
+}

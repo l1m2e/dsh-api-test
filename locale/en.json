@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Automated testing",
+    "description": "One home for this project's tests: API test scenarios generated from the codebase, reviewed, synced to Apifox and run in one click, plus browser end-to-end tests.",
+    "detail": "docs/DETAIL.md"
+  }
+}

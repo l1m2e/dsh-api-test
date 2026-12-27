@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+lib/types/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Test / run artifacts (Playwright browser profiles, screenshots, videos)
+test-results/
+playwright-report/
+blob-report/
+.auth/
+.results/
+
+# Runtime-generated local state (absolute paths of the user's own projects)
+projects.json
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

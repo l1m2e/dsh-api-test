@@ -1,0 +1,58 @@
+{
+  "name": "@local/dsh-api-test",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generate API test scenarios from a codebase (OpenAPI + generated client + router + backend), validate them, and sync or run them in Apifox from an action card.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "skills",
+    "defaults.json",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "smoke": "node scripts/smoke.mjs",
+    "wiring": "node scripts/wiring.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "test:e2e": "playwright test",
+    "e2e:auth": "node tests/e2e/auth.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3 || ^0.4.0-alpha.1"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "jsdom": "^29.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-action-cards",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  }
+}
