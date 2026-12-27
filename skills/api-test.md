@@ -46,7 +46,7 @@
 - `scenario`：小写 kebab-case，和用户描述的功能对应（`order-ship-flow`）。
 - `steps`：按用户操作顺序排列，每步 `name` 用用户的语言写意图（"登录"、"创建订单"、"发货"）。
 - 每步必须填 `operation`（operationId）、`method`、`path`，`path` 与 OpenAPI 一致；路径参数写到 `request.path`。
-- 鉴权：**不要把登录写成场景步骤**。YAML 里保留一个登录步骤作为"如何登录"的声明（同步时会自动剥离），`api_test_sync` / `api_test_run` 会把它转成插件侧的运行前登录，并通过 Apifox 的运行时环境变量注入 `token`；其余步骤直接写 `request.headers.Authorization: "Bearer {{token}}"`。
+- 鉴权：项目画像的 `auth.loginPath/loginBody/tokenPointer` 声明登录方式。同步时会在 Apifox 中添加可见的「登录并获取 token（自动）」HTTP 首步，提取本次运行的临时变量 `token`；已有显式登录步骤则保留且不重复添加。Apifox 所选环境须配置 `loginBody` 引用的账号变量（如 `ADMIN_USER`、`ADMIN_PASSWORD`）。其余步骤写 `request.headers.Authorization: "Bearer {{token}}"`。不要生成只检查 token、依赖插件提前登录的全局脚本。
 - 账号密码等秘密：用 `variables`（`from: env`）声明，请求里写 `{{ADMIN_USER}}`，不要把密码写进文件。
 - 断言：状态码必填；成功响应若在 OpenAPI 里有命名 schema，加 `schema` 断言（`source: schema`）；业务断言来自后端状态机或校验时标 `source: inferred`；不要为无法从代码或文档推断的字段编造期望值。
 - `provenance`：每步至少一个来源（`frontend`/`backend` 的文件与行号，或 `spec` 的 operationId）。
@@ -60,7 +60,7 @@
 - `options.onError`：整场景失败策略 `end`(终止，默认)/`break`(跳出循环)/`ignore`(忽略继续)/`continue`(下一步)。
 - `options.saveReportDetail`：报告详情 `all`(默认)/`error`/`none`。
 - `priority`：0 关键 / 1 高 / 2 中 / 3 低；`tags`：字符串数组。
-- `pre` / `post`：场景级全局前置/后置处理器，整条流程前后各执行一次（见 3c 的处理器格式）。
+- `pre` / `post`：场景级全局处理器，Apifox 会把它们应用于场景中的请求（见 3c）。需要整条流程只执行一次时使用独立 `kind: script` 步骤；为后续步骤提取数据库变量时，优先放在前序 HTTP 步骤的处理器中，并运行本地校验确认变量可见性。
 - `dataId`（云端数据集 ID）或 `dataFile`（`api-tests/data/` 下的 CSV/JSON）：绑定后每次运行自动以 `-d` 传入，实现数据驱动。
 - 优先用 `api_test_validate` 校验；用户在面板「场景设置」页改动会直接写回 YAML，同步时以 YAML 为准。
 
@@ -173,8 +173,8 @@ run: { iterationCount: 2, uploadReport: true }         # 套件级运行选项
 ## 资源与云端管理边界
 
 - `api_test_resources` 只读。发现资源需要改动时：说明要改什么，请用户确认后在 Apifox 客户端改，或给出对应 `apifox` CLI 命令让用户执行；不要用 shell 直接跑写入类 CLI 命令绕过确认。
-- `api_test_schedule` 的创建/更新属于写入：先列出方案（cron、挂哪个套件、用哪个 Runner），用户确认后再调用。
-- 删除类动作（删除场景/套件/报告/定时任务）一律先问用户。
+- `api_test_schedule` 仅在用户要求定时任务时创建或更新；确认 cron、套件与 Runner 均在已授权范围，缺少必要选择时再询问。
+- 删除场景、套件、报告或定时任务需要明确的删除授权；已有授权且目标清楚时按范围执行。
 
 ## 退化规则
 
@@ -201,6 +201,8 @@ run: { iterationCount: 2, uploadReport: true }         # 套件级运行选项
 
 ## IR 参考
 
+以下为示例订单流程，实际 operation、schema、字段、来源文件及行号须按目标项目替换。每个反例独立执行其准备步骤，不能复用已经发货的订单。
+
 ```yaml
 scenario: order-ship-flow          # 唯一 id，kebab-case
 title: 订单发货流程
@@ -213,7 +215,7 @@ tags: [smoke]
 pre:                                               # 场景级全局前置操作
   - { type: wait, ms: 200 }
 post: []                                           # 场景级全局后置操作
-dataFile: orders.csv                               # 数据驱动：api-tests/data/orders.csv（或 dataId 云端数据集）
+# dataFile: orders.csv                             # 有对应数据文件时再绑定
 variables:
   - { name: ADMIN_USER, from: env, example: admin }
   - { name: ADMIN_PASSWORD, from: env }
@@ -248,39 +250,30 @@ steps:
       frontend: [{ file: frontend/src/views/OrderListView.vue, line: 88, note: handleCreate }]
       backend: [{ file: backend/src/domain/orders.ts, line: 40 }]
       spec: [createOrder]
-  - kind: loop            # 流程控制：循环重试查询
-    name: 等待发货可查
-    count: 3
-    onError: continue
-    steps:
-      - name: 查询订单
-        operation: getOrder
-        method: GET
-        path: /api/orders/{orderId}
-        request: { path: { orderId: "{{orderId}}" } }
-        assert:
-          - { json: { path: data.status, op: contains, value: shipped }, source: inferred }
-        provenance: { spec: [getOrder] }
-  - kind: if              # 条件分支
-    condition: { left: "{{orderId}}", op: isNotEmpty, right: "" }
-    steps:
-      - name: 发货
-        operation: shipOrder
-        method: POST
-        path: /api/orders/{orderId}/ship
-        request:
-          headers: { Authorization: "Bearer {{token}}" }
-          path: { orderId: "{{orderId}}" }
-          body: { carrier: SF, trackingNo: SF1234567890 }
-        assert:
-          - { status: 200 }
-          - { json: { path: data.status, op: eq, value: shipped }, source: inferred }
-        provenance:
-          frontend: [{ file: frontend/src/views/OrderDetailView.vue, line: 54, note: handleShip }]
-          backend: [{ file: backend/src/domain/orders.ts, line: 70 }]
-          spec: [shipOrder]
-    elseSteps:
-      - { kind: delay, name: 暂缓, waitMs: 500 }
+  - name: 支付
+    operation: payOrder
+    method: POST
+    path: /api/orders/{orderId}/pay
+    request:
+      headers: { Authorization: "Bearer {{token}}" }
+      path: { orderId: "{{orderId}}" }
+      body: { method: wechat }
+    assert:
+      - { status: 200 }
+      - { json: { path: data.status, op: eq, value: paid }, source: inferred }
+    provenance: { spec: [payOrder] }
+  - name: 发货
+    operation: shipOrder
+    method: POST
+    path: /api/orders/{orderId}/ship
+    request:
+      headers: { Authorization: "Bearer {{token}}" }
+      path: { orderId: "{{orderId}}" }
+      body: { carrier: SF, trackingNo: SF1234567890 }
+    assert:
+      - { status: 200 }
+      - { json: { path: data.status, op: eq, value: shipped }, source: inferred }
+    provenance: { spec: [shipOrder] }
 cases:
   - name: 发货-单号为空
     patch:

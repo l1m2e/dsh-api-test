@@ -1,4 +1,15 @@
-# 接口测试工作台
+# 自动化测试
+
+## 内置技能
+
+安装并启用插件后，DSH 自动获得以下两个技能，无需单独安装；技能随插件禁用或卸载而撤销，关闭推荐卡片不影响调用。
+
+| 技能 | 创建内容 | 示例指令 |
+|---|---|---|
+| 场景测试 `api-test` | Apifox 场景 YAML、请求步骤、变量提取、断言和反例；先校验，再按要求同步或运行 | 「使用 api-test 创建订单发货场景测试」 |
+| 端到端测试 `e2e-test` | Playwright 浏览器测试、`@guide` 用例说明；按要求运行，返回结果、截图与录像 | 「使用 e2e-test 创建订单页面端到端测试」 |
+
+## 测试工作台
 
 把"帮我测一下订单发货流程"变成可执行的接口测试：Agent 读取 OpenAPI 文档、前端生成客户端（Kubb/Orval）及其调用点、路由表和后端校验，写出场景 YAML，校验通过后在回答下方给出一张卡片；你在卡片上点"同步到 Apifox"或"运行"，结果逐步骤显示在卡片上，失败时可以一键让 Agent 分析。
 
@@ -20,7 +31,7 @@
 ## 使用条件
 
 - 目标项目有 OpenAPI/Swagger 文档；前端有 Kubb、Orval、openapi-typescript 生成目录或统一的 `src/api/`；有路由表；后端源码可读（反例与业务断言的依据）。
-- 同步与运行：安装 `apifox-cli`（2.x），设置 `APIFOX_CLI_ACCESS_TOKEN`，在 `api-tests/project.yaml` 填 `apifox.projectId`，并在 Apifox 项目设置里允许外部 AI 编辑（或使用 AI 分支）。
+- 同步与运行：插件包含 Apifox CLI 和 Playwright；设置 `APIFOX_CLI_ACCESS_TOKEN`，在 `api-tests/project.yaml` 填 `apifox.projectId`，并在 Apifox 项目设置里允许外部 AI 编辑（或使用 AI 分支）。端到端运行还需要系统 Chrome 及可达的前后端。
 - 数据库取数：在 Apifox 项目里建好数据库连接；URL 方式连接运行时需要 `--database-connection` 本地配置文件（运行选项里提供路径）。
 - 定时测试：Apifox 侧需自托管 Runner。
 

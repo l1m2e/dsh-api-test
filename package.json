@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-api-test",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Generate API test scenarios from a codebase (OpenAPI + generated client + router + backend), validate them, and sync or run them in Apifox from an action card.",
   "type": "module",
@@ -14,6 +14,7 @@
     "index.js",
     "client.js",
     "lib",
+    "playwright-browsers/ffmpeg-1013",
     "skills",
     "defaults.json",
     "cordis.patch.yml",
@@ -25,6 +26,7 @@
   "scripts": {
     "smoke": "node scripts/smoke.mjs",
     "wiring": "node scripts/wiring.mjs",
+    "test:skills": "node scripts/skills-check.mjs",
     "e2e": "node scripts/e2e.mjs",
     "test:e2e": "playwright test",
     "e2e:auth": "node tests/e2e/auth.mjs"
@@ -33,11 +35,12 @@
     "dsh": "^0.3.0-rc.3 || ^0.4.0-alpha.1"
   },
   "dependencies": {
+    "@playwright/test": "^1.66.1",
+    "apifox-cli": "2.2.12",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1",
     "jsdom": "^29.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

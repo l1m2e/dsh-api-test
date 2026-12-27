@@ -1,7 +1,11 @@
 // Wiring test: registers the plugin against a fake context and exercises tools and card actions without DSH.
 import { apply } from '../index.js'
 import { fileURLToPath } from 'node:url'
-import { resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import childProcess from 'node:child_process'
+import { syncBuiltinESMExports } from 'node:module'
 
 const DEMO = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'shop-admin-demo')
 const root = process.argv[2] ?? DEMO
@@ -15,11 +19,16 @@ const ctx = {
   actionCards: {
     register: (kind) => { kinds.set(kind.action, kind); return () => kinds.delete(kind.action) },
     record: (_agent, decision) => { recorded.push(decision) },
-    skillProvider: (candidate, get) => ({ name: candidate.name, list: async () => [candidate], get }),
+    skillProvider: () => { throw new Error('Testing skills must be independent of card recommendations') },
   },
   inject: (deps, callback) => {
     if (!deps.includes('skills')) return
-    callback({ skills: { registerProvider: (provider) => { skillProviders.push(provider); return () => {} } }, effect: (fn) => fn() })
+    callback({ skills: { registerProvider: (create) => {
+      const provider = create({ signal: new AbortController().signal, invalidate() {} })
+      if (skillProviders.some((entry) => entry.name === provider.name)) throw new Error('Duplicate skill provider')
+      skillProviders.push(provider)
+      return () => {}
+    } }, effect: (fn) => fn() })
   },
   get: () => undefined,
 }
@@ -55,28 +64,48 @@ check('tool validate ok', validated.ok === true, JSON.stringify(validated.proble
 check('tool validate output bounded', JSON.stringify(validated).length < 4000, `${JSON.stringify(validated).length} chars`)
 const e2e = await tools.get('api_test_e2e').execute({ root }, {})
 check('tool e2e list returns the demo spec with its guide', e2e.ok === true && e2e.files.includes('api-tests/e2e/shop-admin-ui.spec.js') && e2e.guides['api-tests/e2e/shop-admin-ui.spec.js']?.caseCount === 5, JSON.stringify(e2e).slice(0, 200))
-check('two skills registered', skillProviders.map((provider) => provider.name).join(',') === 'api-test,e2e-test', skillProviders.map((provider) => provider.name).join(','))
-const apiSkill = await skillProviders[0].get({ name: 'api-test', rank: 10, locator: null }, {})
-check('api-test skill loads its markdown without registry bookkeeping fields', apiSkill.content.startsWith('# 接口测试场景生成（api-test）') && apiSkill.name === 'api-test' && apiSkill.rank === undefined && apiSkill.locator === undefined)
-const e2eSkill = await skillProviders[1].get({ name: 'e2e-test', rank: 10, locator: null }, {})
-check('e2e-test skill loads its markdown', e2eSkill.content.startsWith('# 端到端测试场景生成（e2e-test）') && e2eSkill.name === 'e2e-test')
+const skillCandidates = await skillProviders[0].list({})
+check('one provider registers both skills', skillProviders.length === 1 && skillCandidates.map((candidate) => candidate.name).join(',') === 'api-test,e2e-test')
+const apiSkill = await skillProviders[0].get(skillCandidates[0], {})
+check('api-test skill loads its markdown without registry bookkeeping fields', apiSkill.content.startsWith('# 场景测试（api-test）') && apiSkill.name === 'api-test' && apiSkill.rank === undefined && apiSkill.locator === undefined)
+const e2eSkill = await skillProviders[0].get(skillCandidates[1], {})
+check('e2e-test skill loads its markdown', e2eSkill.content.startsWith('# 端到端测试（e2e-test）') && e2eSkill.name === 'e2e-test')
 let aborted = false
-try { await skillProviders[0].get({ name: 'api-test' }, { signal: AbortSignal.abort() }) } catch { aborted = true }
+try { await skillProviders[0].get(skillCandidates[0], { signal: AbortSignal.abort() }) } catch { aborted = true }
 check('skill load honours an aborted signal', aborted)
 
 const agent = { session: { header: { cwd: root } }, followup: (message) => { followups.push(message) } }
-const proposal = { cardId: 'card-1', action: 'api-test/scenario', details: { scenario: 'order-ship-flow', path: 'api-tests/scenarios/order-ship-flow.yaml', title: '订单发货流程', steps: 4, cases: 1, sources: ['spec', 'backend'] } }
-// Without an `apifox` executable on PATH the card must settle as sync-failed and name the CLI.
-const savedPath = process.env.PATH
-process.env.PATH = ''
-const sync = await kind.act(agent, proposal, 'sync')
-process.env.PATH = savedPath
-check('card sync without CLI settles as sync-failed', sync.status === 'settled' && sync.decision.phase === 'sync-failed', JSON.stringify(sync.decision.data).slice(0, 200))
-check('card sync failure names the CLI', JSON.stringify(sync.decision.data).includes('apifox'))
-process.env.PATH = ''
-const run = await kind.act(agent, proposal, 'run')
-process.env.PATH = savedPath
-check('card run without CLI settles as run-failed', run.status === 'settled' && run.decision.phase === 'run-failed', JSON.stringify(run.decision.data).slice(0, 200))
+const proposal = { cardId: 'card-1', action: 'api-test/scenario', details: { root, scenario: 'order-ship-flow', path: 'api-tests/scenarios/order-ship-flow.yaml', title: '订单发货流程', steps: 4, cases: 1, sources: ['spec', 'backend'] } }
+// The CLI is now bundled: empty PATH no longer makes it unavailable. Block subprocesses explicitly,
+// fake the pre-run login, and keep all failure history/normalization writes in an owned fixture.
+const cardRoot = mkdtempSync(join(tmpdir(), 'dsh-api-test-wiring-'))
+const savedSpawn = childProcess.spawn
+const savedFetch = globalThis.fetch
+let blockedSpawns = 0
+try {
+  mkdirSync(join(cardRoot, 'api-tests/scenarios'), { recursive: true })
+  cpSync(join(root, 'api-tests/project.yaml'), join(cardRoot, 'api-tests/project.yaml'))
+  cpSync(join(root, proposal.details.path), join(cardRoot, proposal.details.path))
+  const isolatedProposal = { ...proposal, details: { ...proposal.details, root: cardRoot } }
+  childProcess.spawn = () => {
+    blockedSpawns += 1
+    throw new Error('apifox CLI unavailable (offline wiring fixture)')
+  }
+  syncBuiltinESMExports()
+  globalThis.fetch = async () => new Response(JSON.stringify({ code: 0, data: { token: 'offline-wiring-token' } }), { status: 200 })
+  const sync = await kind.act(agent, isolatedProposal, 'sync')
+  check('card CLI startup failure settles as sync-failed', sync.status === 'settled' && sync.decision.phase === 'sync-failed', JSON.stringify(sync.decision.data).slice(0, 200))
+  check('card sync failure names the CLI', JSON.stringify(sync.decision.data).includes('apifox'))
+  const run = await kind.act(agent, isolatedProposal, 'run')
+  check('card CLI startup failure settles as run-failed', run.status === 'settled' && run.decision.phase === 'run-failed', JSON.stringify(run.decision.data).slice(0, 200))
+  check('offline card checks intercept both CLI launches', blockedSpawns === 2, `${blockedSpawns} blocked`)
+} finally {
+  childProcess.spawn = savedSpawn
+  syncBuiltinESMExports()
+  globalThis.fetch = savedFetch
+  if (dirname(cardRoot) !== resolve(tmpdir()) || !basename(cardRoot).startsWith('dsh-api-test-wiring-')) throw new Error('Unexpected fixture cleanup path')
+  rmSync(cardRoot, { recursive: true, force: true })
+}
 // With the CLI and a configured project (demo has apifox.projectId), run performs a real sync + Apifox run.
 if (process.env.API_TEST_WIRING_LIVE === '1') {
   const live = await kind.act(agent, proposal, 'run')

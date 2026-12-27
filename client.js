@@ -128,9 +128,10 @@ window.__ModuleLoader__.load({
         tabScenario: 'Scenarios', tabSuite: 'Suites', tabCase: 'Cases', tabData: 'Data', tabReport: 'Reports', tabResource: 'Resources', tabE2E: 'E2E',
         e2eDir: 'Directory: {dir}',
         e2eEmpty: 'No browser E2E tests yet — put *.spec.mjs files into api-tests/e2e/ (the agent can record flows for you).', e2eRun: 'Run', e2eRunAll: 'Run all',
-        e2ePassed: 'passed', e2eFailed: 'failed', e2eSkipped: 'skipped', moreTabs: 'More', loginCheckTitle: 'Login check (auto)', loginCheckNote: 'Login is not a step: sync writes this visible "check login state" pre-operation, and the plugin logs in and injects the token before each run.', procNone: 'No operations.', procNonePre: 'No other pre-operations.', procNonePost: 'No post-operations.', procReadonlyHint: 'Pre/post operations are view-only here; edit the scenario YAML or ask the agent to change them.', procMsValue: 'Wait {ms} ms', procConnValue: 'Database connection #{id}', e2eNoSelection: 'Select a spec file to view its code.',
+        e2ePassed: 'passed', e2eFailed: 'failed', e2eSkipped: 'skipped', moreTabs: 'More', loginCheckTitle: 'Automatic login', loginCheckNote: 'Sync adds a visible login request before the business steps in Apifox. Configure the login variables in the selected Apifox environment; the request extracts a fresh token for this run.', procNone: 'No operations.', procNonePre: 'No pre-operations.', procNonePost: 'No post-operations.', procReadonlyHint: 'Pre/post operations are view-only here; edit the scenario YAML or ask the agent to change them.', procMsValue: 'Wait {ms} ms', procConnValue: 'Database connection #{id}', e2eNoSelection: 'Select a spec file to view its code.',
         openDemo: 'Demo app', e2eResults: 'Results',
-        headedOff: 'Headed', headedOn: 'Headed on', e2eRunning: 'Running in a visible browser window…', e2eRunningHeaded: 'A Chrome window has opened — watch the test drive the app live.', e2eRunningHint: 'Running via Playwright (about 10–60 s); a browser window opens when Headed is on.',
+        headedOff: 'Headed', headedOn: 'Headed on', e2eRunning: 'Running tests…', e2eRunningHeaded: 'Running tests in a visible Chrome window…', e2eRunningHint: 'Stop at the first failure and skip remaining tests. Page actions and navigation wait up to 5 seconds.', e2eStopped: 'Stopped after the first failure; remaining tests were skipped.',
+        e2eElapsed: 'Elapsed: {seconds} s', e2eDone: 'Testing finished: {passed} passed, {failed} failed, {skipped} skipped.', e2eRequestTimeout: 'Test run failed: no response within the time limit. The runner stops tests after 5 minutes; you can retry.',
         e2eCases: '{count} cases', e2eRepeat: 'Repeat runs', e2ePrereq: 'Prerequisites', e2eCode: 'Code', e2eGuideMissing: 'No @guide notes in this file yet — ask the agent to add plain-language notes.', e2ePassRatio: '{pass}/{total} passed',
         subSteps: 'Test steps', subData: 'Test data', subReports: 'Test reports', subCI: 'CI/CD', subSettings: 'Scenario settings',
         kind_group: 'Group', kind_if: 'If', kind_loop: 'Loop', kind_forEach: 'For each', kind_delay: 'Wait', kind_script: 'Script', kind_scenario: 'Scenario', kind_socket: 'WS',
@@ -197,9 +198,10 @@ window.__ModuleLoader__.load({
         tabScenario: '场景', tabSuite: '套件', tabCase: '用例', tabData: '数据', tabReport: '报告', tabResource: '资源', tabE2E: '端到端',
         e2eDir: '目录：{dir}',
         e2eEmpty: '还没有浏览器端到端测试——把 *.spec.mjs 放进 api-tests/e2e/（可让 Agent 走查界面后生成）。', e2eRun: '运行', e2eRunAll: '全部运行',
-        e2ePassed: '通过', e2eFailed: '失败', e2eSkipped: '跳过', moreTabs: '更多', loginCheckTitle: '登录检查（自动）', loginCheckNote: '登录不在步骤里：同步时自动写入「检查登录态」前置操作，运行前由插件自动登录并注入 token。', procNone: '没有操作。', procNonePre: '没有其他前置操作。', procNonePost: '没有后置操作。', procReadonlyHint: '前置/后置操作在这里只读；要修改请编辑场景 YAML，或让 Agent 来改。', procMsValue: '等待 {ms} ms', procConnValue: '数据库连接 #{id}', e2eNoSelection: '选择一个用例文件查看代码。',
+        e2ePassed: '通过', e2eFailed: '失败', e2eSkipped: '跳过', moreTabs: '更多', loginCheckTitle: '自动登录', loginCheckNote: '同步后，Apifox 的业务步骤前会显示「登录并获取 token（自动）」请求。请在所选 Apifox 环境配置登录变量；该请求会提取本次运行的新 token。', procNone: '没有操作。', procNonePre: '没有前置操作。', procNonePost: '没有后置操作。', procReadonlyHint: '前置/后置操作在这里只读；要修改请编辑场景 YAML，或让 Agent 来改。', procMsValue: '等待 {ms} ms', procConnValue: '数据库连接 #{id}', e2eNoSelection: '选择一个用例文件查看代码。',
         openDemo: '演示站', e2eResults: '结果',
-        headedOff: '有头运行', headedOn: '已开有头', e2eRunning: '正在可见浏览器窗口中运行…', e2eRunningHeaded: 'Chrome 窗口已打开——可以全程围观自动化操作。', e2eRunningHint: '正在通过 Playwright 运行（约 10–60 秒）；开启「有头运行」时会弹出浏览器窗口。',
+        headedOff: '有头运行', headedOn: '已开有头', e2eRunning: '正在运行测试…', e2eRunningHeaded: '正在可见的 Chrome 窗口中运行测试…', e2eRunningHint: '首个失败即停止，后续用例跳过；页面操作和跳转最多等待 5 秒。', e2eStopped: '已在首个失败后停止，尚未执行的用例已跳过。',
+        e2eElapsed: '已运行 {seconds} 秒', e2eDone: '测试完成：{passed} 个通过，{failed} 个失败，{skipped} 个跳过。', e2eRequestTimeout: '测试运行失败：等待结果超过时限。执行器会在 5 分钟后终止测试，可以重新运行。',
         e2eCases: '{count} 个用例', e2eRepeat: '重复运行', e2ePrereq: '运行前提', e2eCode: '代码', e2eGuideMissing: '这个文件还没有 @guide 人话说明——让 Agent 补充后即可展示。', e2ePassRatio: '{pass}/{total} 通过',
         subSteps: '测试步骤', subData: '测试数据', subReports: '测试报告', subCI: 'CI/CD', subSettings: '场景设置',
         kind_group: '分组', kind_if: '如果', kind_loop: '循环', kind_forEach: '遍历', kind_delay: '等待', kind_script: '脚本', kind_scenario: '场景', kind_socket: 'WS',
@@ -502,8 +504,8 @@ window.__ModuleLoader__.load({
     }
     const Tag = ({ ok, children }) => h('span', { className: 'dat-tag' }, h('span', { className: 'dat-dot' }), children)
     const Pill = ({ tone, children }) => h('span', { className: `dat-pill ${tone ? `dat-pill-${tone}` : ''}` }, children)
-    const Button = ({ icon, children, primary, ghost, ...rest }) =>
-      h('button', { type: 'button', className: `dat-btn ${primary ? 'dat-btn-primary' : ''} ${ghost ? 'dat-btn-ghost' : ''}`, ...rest }, icon, children)
+    const Button = ({ icon, children, primary, ghost, className, ...rest }) =>
+      h('button', { type: 'button', className: ['dat-btn', primary && 'dat-btn-primary', ghost && 'dat-btn-ghost', className].filter(Boolean).join(' '), ...rest }, icon, children)
     const IconButton = ({ icon, label, ...rest }) => h('button', { type: 'button', className: 'dat-iconbtn', 'aria-label': label, title: label, ...rest }, icon)
     const timeLabel = (at) => {
       const date = new Date(at)
@@ -1274,18 +1276,6 @@ window.__ModuleLoader__.load({
       return h('pre', { className: `dat-code-pre dat-code-view lang-${language}`, style: { maxHeight: `${maxHeight}px` } }, tokens.map(([type, text], index) => h('span', { key: index, className: `tok-${type}` }, text)))
     }
 
-    /**
-     * The generated login-check pre-operation as a read-only, collapsed card (expand to view the highlighted code).
-     * Pre/post processors are edited in the scenario YAML (or by the agent), never in the panel.
-     */
-    function LoginCheckCard({ pre, t }) {
-      const [open, setOpen] = useState(false)
-      const check = (pre ?? []).find((item) => item.type === 'script' && /检查登录态/.test(item.code ?? ''))
-      if (!check) return h('div', { className: 'dat-muted', style: { fontSize: '12px', margin: '0 0 6px' } }, t('loginCheckNote'))
-      return h('div', { className: 'dat-logincheck' },
-        ProcessorRow({ item: check, t, open, onToggle: () => { setOpen((value) => !value) } }))
-    }
-
     /** One read-only processor row: type badge, a one-line preview, and an expandable highlighted body. */
     function ProcessorRow({ item, t, open: controlledOpen, onToggle }) {
       const [uncontrolled, setUncontrolled] = useState(false)
@@ -1318,8 +1308,8 @@ window.__ModuleLoader__.load({
     }
 
     /** Read-only processor list (view only; no add / reorder / remove). Empty lists show a hint. */
-    function ProcessorList({ items, t, skipLoginCheck = false, emptyLabel }) {
-      const visible = (items ?? []).filter((item) => !(skipLoginCheck && item.type === 'script' && /检查登录态/.test(item.code ?? '')))
+    function ProcessorList({ items, t, emptyLabel }) {
+      const visible = items ?? []
       if (visible.length === 0) return h('div', { className: 'dat-muted', style: { fontSize: '12px' } }, emptyLabel ?? t('procNone'))
       return h('div', { className: 'dat-root', style: { gap: '6px' } }, visible.map((item, index) => h(ProcessorRow, { key: index, item, t })))
     }
@@ -1365,8 +1355,8 @@ window.__ModuleLoader__.load({
           h('input', { className: 'dat-input', style: { width: '100%' }, value: tagsText, placeholder: t('setTagsPlaceholder'), spellCheck: false, onChange: (event) => { setTagsText(event.target.value) } })),
         h('div', { className: 'dat-field' },
           h('span', { className: 'dat-label' }, t('setPre')),
-          authConfigured && h(LoginCheckCard, { pre: summary.pre ?? [], t }),
-          h(ProcessorList, { items: summary.pre ?? [], t, skipLoginCheck: true, emptyLabel: t('procNonePre') })),
+          authConfigured && h('div', { className: 'dat-muted', style: { fontSize: '12px', margin: '0 0 6px' } }, t('loginCheckNote')),
+          h(ProcessorList, { items: summary.pre ?? [], t, emptyLabel: t('procNonePre') })),
         h('div', { className: 'dat-field' },
           h('span', { className: 'dat-label' }, t('setPost')),
           h(ProcessorList, { items: summary.post ?? [], t, emptyLabel: t('procNonePost') })),
@@ -1680,6 +1670,23 @@ window.__ModuleLoader__.load({
       const [results, setResults] = useState()
       const [running, setRunning] = useState(false)
       const [notice, setNotice] = useState()
+      const [elapsed, setElapsed] = useState(0)
+      const activeRun = useRef(null)
+      useEffect(() => {
+        setRunning(false)
+        setNotice(undefined)
+        setResults(undefined)
+        return () => {
+          activeRun.current?.abort()
+          activeRun.current = null
+        }
+      }, [root, sessionId])
+      useEffect(() => {
+        if (!running) return
+        const started = Date.now()
+        const timer = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000)
+        return () => clearInterval(timer)
+      }, [running])
       const [headed, setHeaded] = useState(() => {
         try { return localStorage.getItem('dsh-api-test.e2e.headed') === '1' } catch { return false }
       })
@@ -1732,13 +1739,24 @@ window.__ModuleLoader__.load({
       }, [source, t])
 
       const run = useCallback(async (path) => {
+        if (activeRun.current) return
+        const controller = new AbortController()
+        activeRun.current = controller
+        let deadline
         setRunning(true)
+        setElapsed(0)
         setResults(undefined)
         setNotice({ running: true })
         try {
-          const response = await panelFetch('/dsh-api-test/action', { method: 'POST', body: JSON.stringify({ action: 'e2eRun', sessionId, ...(root ? { root } : {}), ...(path ? { path } : {}), headed }) })
+          const response = await Promise.race([
+            panelFetch('/dsh-api-test/action', { method: 'POST', signal: controller.signal, body: JSON.stringify({ action: 'e2eRun', sessionId, ...(root ? { root } : {}), ...(path ? { path } : {}), headed }) }),
+            new Promise((_, reject) => { deadline = setTimeout(() => { reject(new Error(t('e2eRequestTimeout'))); controller.abort() }, 320_000) }),
+          ])
+          if (activeRun.current !== controller) return
           if (response?.ok) {
             setResults(response)
+            const summary = t('e2eDone', { passed: response.stats?.expected ?? 0, failed: response.stats?.unexpected ?? 0, skipped: response.stats?.skipped ?? 0 })
+            setNotice((response.stats?.unexpected ?? 0) > 0 || response.runErrors?.length ? { problems: [summary, ...((response.stats?.unexpected ?? 0) > 0 && (response.stats?.skipped ?? 0) > 0 ? [t('e2eStopped')] : []), ...(response.runErrors ?? [])] } : { notes: [summary] })
             if ((response.tests ?? []).length === 0) {
               const diag = response.diag ? `（诊断：stdout=${response.diag.stdoutHead ?? ''} | stderr=${response.diag.stderrTail ?? ''}）` : ''
               setNotice({ problems: ['运行完成但未发现用例' + diag] })
@@ -1747,9 +1765,13 @@ window.__ModuleLoader__.load({
             setNotice({ problems: response?.problems ?? [t('transport')] })
           }
         } catch (error) {
-          setNotice({ problems: [String(error?.message ?? error)] })
+          if (activeRun.current === controller) setNotice({ problems: [String(error?.message ?? error)] })
         } finally {
-          setRunning(false)
+          clearTimeout(deadline)
+          if (activeRun.current === controller) {
+            activeRun.current = null
+            setRunning(false)
+          }
         }
       }, [headed, root, sessionId, t])
 
@@ -1759,10 +1781,13 @@ window.__ModuleLoader__.load({
         const guide = guides?.[file] ?? null
         const base = file.split('/').pop()
         const entries = (results?.tests ?? []).filter((entry) => (entry.file ?? '') === base)
-        const passed = entries.filter((entry) => entry.ok).length
+        const evaluated = entries.filter((entry) => entry.status !== 'skipped')
+        const passed = evaluated.filter((entry) => entry.ok).length
+        const skipped = entries.length - evaluated.length
         const caseStatus = (caseTitle) => {
           const entry = entries.find((candidate) => candidate.title === caseTitle || candidate.title.endsWith(` › ${caseTitle}`))
           if (!entry) return null
+          if (entry.status === 'skipped') return h('span', { className: 'dat-muted', style: { flex: 'none' } }, t('e2eSkipped'))
           return entry.ok
             ? h('span', { className: 'dat-tag', style: { color: 'var(--dat-ok)', flex: 'none' } }, Icon.check())
             : h('span', { className: 'dat-tag', style: { color: 'var(--dat-bad)', flex: 'none' } }, Icon.close())
@@ -1786,7 +1811,8 @@ window.__ModuleLoader__.load({
             open ? Icon.chevronDown() : Icon.chevronRight(),
             h('span', { className: 'dat-title', style: { fontSize: '13px', flex: 'none' } }, guide?.title ?? base),
             h('span', { className: 'dat-grow dat-ellipsis dat-muted dat-mono', style: { fontSize: '11px' } }, file),
-            entries.length > 0 && h('span', { className: `dat-pill ${passed === entries.length ? 'dat-pill-ok' : 'dat-pill-bad'}` }, t('e2ePassRatio', { pass: passed, total: entries.length })),
+            evaluated.length > 0 && h('span', { className: `dat-pill ${passed === evaluated.length ? 'dat-pill-ok' : 'dat-pill-bad'}` }, t('e2ePassRatio', { pass: passed, total: evaluated.length })),
+            skipped > 0 && h('span', { className: 'dat-pill' }, `${skipped} ${t('e2eSkipped')}`),
             cases.length > 0 && h('span', { className: 'dat-pill' }, t('e2eCases', { count: cases.length })),
             h('span', { className: 'dat-iconbtn', role: 'button', tabIndex: 0, 'aria-label': t('e2eCode'), title: t('e2eCode'), 'aria-pressed': selected === file ? true : undefined, onClick: (event) => { event.stopPropagation(); if (selected === file) closeEditor(); else void openFile(file) }, onKeyDown: (event) => { if (event.key === 'Enter') { event.stopPropagation(); if (selected === file) closeEditor(); else void openFile(file) } } }, Icon.file()),
             h(Button, { icon: running ? Icon.spinner() : Icon.play(), disabled: running, onClick: (event) => { event.stopPropagation(); void run(file) } }, t('e2eRun'))),
@@ -1806,7 +1832,7 @@ window.__ModuleLoader__.load({
       const statsText = results ? `${results.stats.expected} ${t('e2ePassed')} · ${results.stats.unexpected} ${t('e2eFailed')}${results.stats.skipped > 0 ? ` · ${results.stats.skipped} ${t('e2eSkipped')}` : ''}` : ''
       const e2eTestRow = (entry, index) => h('div', { key: `${index}-${entry.title}`, className: 'dat-root', style: { gap: '2px' } },
         h('div', { className: 'dat-res-row', style: { cursor: 'default' } },
-          h('span', { className: 'dat-tag', style: { color: entry.ok ? 'var(--dat-ok)' : 'var(--dat-bad)' } }, h('span', { className: 'dat-dot' }), entry.ok ? t('e2ePassed') : t('e2eFailed')),
+          h('span', { className: 'dat-tag', style: { color: entry.status === 'skipped' ? 'var(--dsw-alias-label-secondary)' : entry.ok ? 'var(--dat-ok)' : 'var(--dat-bad)' } }, h('span', { className: 'dat-dot' }), entry.status === 'skipped' ? t('e2eSkipped') : entry.ok ? t('e2ePassed') : t('e2eFailed')),
           h('span', { className: 'dat-grow dat-ellipsis' }, entry.title),
           h('span', { className: 'dat-muted dat-code' }, `${entry.duration} ms`)),
         entry.error && h('div', { className: 'dat-raw' }, entry.error),
@@ -1821,7 +1847,7 @@ window.__ModuleLoader__.load({
           h(Button, { ghost: true, icon: Icon.refresh(), onClick: () => { void loadFiles() } }, t('panelRefresh')),
           h(Button, { primary: true, icon: running ? Icon.spinner() : Icon.play(), disabled: running, onClick: () => { void run() } }, running ? t('working') : t('e2eRunAll'))),
         running && h('div', { className: 'dat-row dat-muted', role: 'status', style: { fontSize: '12.5px', gap: '8px' } },
-          Icon.spinner(), headed ? t('e2eRunningHeaded') : t('e2eRunning')),
+          Icon.spinner(), headed ? t('e2eRunningHeaded') : t('e2eRunning'), t('e2eElapsed', { seconds: elapsed })),
         notice && (notice.running
           ? h('div', { className: 'dat-row dat-muted', role: 'status', style: { fontSize: '12.5px', gap: '8px' } }, Icon.spinner(), h('div', null, t('e2eRunningHint')))
           : h('div', { className: `dat-alert ${notice.problems ? '' : 'dat-alert-ok'}`, role: notice.problems ? 'alert' : 'status' }, notice.problems ? Icon.alert() : Icon.check(), h('div', null, (notice.problems ?? notice.notes ?? []).join('；')))),

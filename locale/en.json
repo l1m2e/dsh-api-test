@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Automated testing",
-    "description": "One home for this project's tests: API test scenarios generated from the codebase, reviewed, synced to Apifox and run in one click, plus browser end-to-end tests.",
+    "description": "Includes two skills to create Apifox API scenarios and Playwright browser tests from your codebase, with validation, sync and execution.",
     "detail": "docs/DETAIL.md"
   }
 }

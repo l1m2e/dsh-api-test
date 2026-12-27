@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { Script } from 'node:vm'
+import { parse as parseYaml } from 'yaml'
 import { apply } from '../index.js'
+import { ScenarioSchema, lintScenario } from '../lib/ir.js'
 
 function mount() {
   const providers = new Map()
@@ -58,9 +61,18 @@ for (let cycle = 0; cycle < 2; cycle += 1) {
       const card = JSON.parse(block[1])
       assert.equal(card.action, instance.cardKind.action)
       assert.ok(instance.cardKind.details.safeParse(card.details).success)
+      const reference = skill.content.split('## IR 参考')[1]?.match(/```yaml\s*\n([\s\S]*?)\n```/)
+      assert.ok(reference, 'Scenario skill must include a usable YAML reference')
+      const scenario = ScenarioSchema.parse(parseYaml(reference[1]))
+      assert.deepEqual(lintScenario(scenario), [])
+      assert.deepEqual(scenario.steps.map((step) => step.operation), ['login', 'createOrder', 'payOrder', 'shipOrder'])
     } else {
       assert.ok(skill.content.includes('api_test_e2e'))
       assert.ok(skill.content.includes('@guide'))
+      const reference = [...skill.content.matchAll(/```js\s*\n([\s\S]*?)\n```/g)]
+        .find((block) => block[1].includes("require('@playwright/test')"))
+      assert.ok(reference, 'E2E skill must include a JavaScript reference')
+      new Script(reference[1], { filename: 'skill-reference.spec.cjs' })
     }
   }
   assert.equal(await provider.get({ ...candidates[0], locator: '../package.json' }, {}), undefined)
@@ -74,4 +86,5 @@ const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.
 assert.ok(manifest.files.includes('skills'), 'Published packages must include both skill bodies')
 console.log('PASS: both packaged skills list, load, cancel, unload and reload without card recommendations')
 console.log('PASS: scenario action-card example matches the registered schema')
+console.log('PASS: scenario YAML reference validates and E2E JavaScript reference compiles')
 console.log(`Skill directory: ${fileURLToPath(new URL('../skills/', import.meta.url))}`)

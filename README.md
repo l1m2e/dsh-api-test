@@ -12,6 +12,17 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 
 对着一个真实项目说「帮我测订单发货流程」即可触发：Agent 读 OpenAPI / 生成的 API 层 / 路由表 / 后端校验，起草场景 YAML，校验后同步到 Apifox 并运行，右侧栏「自动化测试」面板里可以运行 / 同步 / 分析。
 
+安装并启用插件会自动向 DSH 注册两个技能，不需要另行安装或复制到用户技能目录：
+
+| 技能 | 用途 | 示例指令 |
+|---|---|---|
+| 场景测试 `api-test` | 创建 `api-tests/scenarios/` 下的 YAML，校验并按要求同步、运行 Apifox 场景 | 「使用 api-test 创建订单发货场景测试」 |
+| 端到端测试 `e2e-test` | 创建 `api-tests/e2e/` 下的 Playwright 测试，包含 `@guide` 说明，按要求运行并返回截图、录像 | 「使用 e2e-test 创建订单页面端到端测试」 |
+
+两个技能随插件一起打包，关闭推荐卡片也能调用；禁用或卸载插件会撤销注册。推荐卡片仅是可选执行入口，用户已要求同步或运行时 Agent 直接完成已授权操作。
+
+配置 `auth.loginPath` 时，同步会在 Apifox 场景首部添加可见的「登录并获取 token（自动）」请求，再执行业务步骤；已有显式登录步骤则保留。账号来自所选 Apifox 环境变量（如 `ADMIN_USER`、`ADMIN_PASSWORD`），token 仅用于本次运行，因此也可从 Apifox 客户端运行。
+
 ## 组成
 
 | 文件 | 作用 |
@@ -29,7 +40,7 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 
 ## 目标项目的条件
 
-最低要求：OpenAPI 文档、机器可识别的 API 层、路由表、可达的测试环境。Apifox 同步与运行另需 `apifox-cli`（`npm i -g apifox-cli`）、访问令牌（`APIFOX_CLI_ACCESS_TOKEN`）和 `api-tests/project.yaml` 里的 `apifox.projectId`。
+最低要求：可读取的项目源码及接口文档、可达的测试环境。插件生产依赖包含 `apifox-cli` 和 `@playwright/test`，通过 DSH 的 Node/Electron 运行时调用，无需全局安装。Apifox 同步与运行还需访问令牌（`APIFOX_CLI_ACCESS_TOKEN`）和 `api-tests/project.yaml` 里的 `apifox.projectId`；浏览器运行需要系统 Chrome。
 
 ## 功能面（对应 Apifox CLI 2.2.12）
 
@@ -48,6 +59,8 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 
 在 DSH 的 **Plugins › Add plugin** 里选择本目录；或由 Agent 用 `plugin_manager install_bundle` 安装。安装后新会话里 Agent 拥有九个工具（`api_test_connect_link` 可生成 Web GUI 登录链接，方便浏览器连接本 Host）和两个 skill：说「帮我测订单发货流程」触发 `api-test`（接口测试场景），说「走一遍后台的订单页面」触发 `e2e-test`（浏览器端到端）。
 
+本地目录安装采用链接方式，请保留源码目录；分发时可用 `pnpm pack` 生成包含两个技能的安装包。
+
 面板默认打开 `defaults.json` 里 `root` 指向的项目（`../shop-admin-demo`，相对插件目录解析）；不存在时面板为空，用「添加项目」指向任意含 `.git` 或 `package.json` 的仓库根目录即可。
 
 ## 本地检查
@@ -56,6 +69,7 @@ DeepSeek Harness（DSH）插件：从代码库生成接口测试（场景 / 套�
 pnpm install                                # 含 react / react-dom / jsdom（面板 jsdom 测试用）
 node scripts/smoke.mjs                      # IR / 服务层冒烟（默认读 ../shop-admin-demo）
 node scripts/wiring.mjs                     # 工具与面板路由接线
+node scripts/skills-check.mjs               # 技能发现、加载、取消、卸载/重载与卡片示例；全离线
 node scripts/render.mjs                     # 面板 jsdom 交互测试
 node scripts/run-all.mjs                    # 全部场景同步 + 运行（需 apifox-cli + 令牌）
 node scripts/e2e.mjs                        # Host 路由 / 服务层端到端（真实 Apifox）

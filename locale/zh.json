@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "自动化测试",
-    "description": "本项目测试的统一入口：从代码库生成接口测试场景，审阅后一键同步 Apifox 并运行，另含浏览器端到端测试。",
+    "description": "内置场景测试和端到端测试两个技能：从代码创建 Apifox 测试场景或 Playwright 页面测试，支持校验、同步和运行。",
     "detail": "docs/DETAIL.md"
   }
 }
